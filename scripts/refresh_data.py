@@ -74,12 +74,22 @@ def indicators(frame: pd.DataFrame) -> dict | None:
 
 def get_universe(warnings: list[str]) -> pd.DataFrame:
     url = CONFIG["universe_url"]
-    headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.niftyindices.com/"}
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
+        "Accept": "text/csv,application/csv,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.nseindia.com/",
+    }
     try:
         response = requests.get(url, headers=headers, timeout=25)
         response.raise_for_status()
         from io import StringIO
         df = pd.read_csv(StringIO(response.text))
+        required = {"Symbol", "Company Name"}
+        if not required.issubset(df.columns) or len(df) < 400:
+            raise ValueError(
+                f"Unexpected NIFTY 500 CSV response: columns={list(df.columns)}, rows={len(df)}"
+            )
         df.to_csv(ROOT / "data" / "universe.csv", index=False)
         return df
     except Exception as exc:
