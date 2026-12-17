@@ -4,13 +4,19 @@ A research dashboard for Indian equity swing-momentum candidates, designed aroun
 
 ## Strategy hypothesis
 
-- **Trend:** price above 50-day and 200-day moving averages; 50-day average above the 200-day and rising.
+- **Stage 1 — Trend, relative strength and liquidity:** price above 50-day and 200-day moving averages; 50-day average above the 200-day and rising; positive 3M/6M relative strength versus Nifty; top 30% blended RS score; 20-session average traded value ≥ ₹5 crore/day.
 - **Relative strength:** 3-month and 6-month performance versus Nifty 50; rank trend-qualified stocks by blended relative strength.
-- **Pullback:** price near the 20-day or 50-day average, RSI in a moderate range, and volume below a recent average.
+- **Pullback:** price within 3% of SMA20 or 4% of SMA50; RSI 38–65; latest volume below 1.15× its 20-session average.
+- **Volume context:** 20-session average volume on up days divided by average volume on down days is displayed as an informational accumulation/distribution lean (≥1.15 / ≤0.85). It is not a hard filter.
+- **Volume expansion:** flagged separately when latest volume is ≥1.2× its 20-session average; not mandatory for candidate status.
 - **Confirmation:** latest completed close above the prior close and 20-day average.
-- **Risk:** initial stop estimated from the 20-session swing low with an ATR buffer; filter candidates with stop distance above 7%.
+- **Risk:** initial stop estimated from the 20-session swing low minus 0.5×ATR(14); filter candidates with positive stop distance no greater than 7%.
 
 These are research hypotheses, not optimized or proven profitable parameters. The first version is a screening tool. It does not yet contain a point-in-time historical backtest.
+
+## Dashboard views and visible rules
+
+Each dashboard tab now displays its own inclusion criteria. Thresholds are configurable in `config.json`. The initial liquidity floor is ₹5 crore average daily traded value over 20 sessions; treat this as a starting hypothesis, not an optimized cutoff. Test ₹2 crore, ₹5 crore and ₹10 crore variants in a proper historical backtest before relying on it. The accumulation ratio and volume-expansion flag are contextual signals, not mandatory filters.
 
 ## Dashboard views
 
