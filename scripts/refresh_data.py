@@ -68,6 +68,7 @@ def indicators(frame: pd.DataFrame) -> dict | None:
         "return3m": safe_float(rs3),
         "return6m": safe_float(rs6),
         "swing_low20": safe_float(low.tail(20).min()),
+        "prev_close": safe_float(close.iloc[-2]),
     }
 
 
@@ -124,8 +125,14 @@ def main():
                                  auto_adjust=True, progress=False, threads=False)
     benchmark_frame = benchmark_raw.copy()
     if isinstance(benchmark_frame.columns, pd.MultiIndex):
-        benchmark_frame = benchmark_frame.droplevel(1, axis=1)
+        if CONFIG["benchmark"] in benchmark_frame.columns.get_level_values(-1):
+            benchmark_frame = benchmark_frame.xs(CONFIG["benchmark"], axis=1, level=-1)
+        else:
+            benchmark_frame = benchmark_frame.xs(CONFIG["benchmark"], axis=1, level=0)
     benchmark_close = benchmark_frame["Close"].dropna() if "Close" in benchmark_frame else pd.Series(dtype=float)
+    benchmark_close.index = pd.to_datetime(benchmark_close.index).tz_localize(None)
+    if now.time() < dt_time(15, 35) and len(benchmark_close) and benchmark_close.index[-1].date() == now.date():
+        benchmark_close = benchmark_close.iloc[:-1]
     if len(benchmark_close) < 130:
         raise RuntimeError("Insufficient Nifty benchmark history from Yahoo Finance.")
 
@@ -188,8 +195,8 @@ def main():
     ) & (df.rsi14.between(38, 65)) & (df.volume_ratio < 1.15)
     # Conservative confirmation: last completed candle closes above prior session close.
     # This is a candidate flag, not an instruction to trade.
-    df["confirmed_entry"] = df.pullback_watch & (df.price > df.sma20) & (df.rsi14 > 45)
-    df["stop"] = np.maximum(df.swing_low20 - 0.5 * df.atr14, df.price * 0.90)
+    df["confirmed_entry"] = df.pullback_watch & (df.price > df.sma20) & (df.price > df.prev_close) & (df.rsi14 > 45)
+    df["stop"] = df.swing_low20 - 0.5 * df.atr14
     df["risk_pct"] = (df.price - df.stop) / df.price * 100
     df["risk_ok"] = (df.risk_pct > 0) & (df.risk_pct <= float(CONFIG["max_stop_pct"]))
     df["confirmed_entry"] = df.confirmed_entry & df.risk_ok
