@@ -2,7 +2,7 @@ const DATA_URL = "data/momentum.json";
 let marketData = { stocks: [] };
 let currentView = "overview";
 const $ = (id) => document.getElementById(id);
-const fmt = (v, digits=2) => Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : "—";
+const fmt = (v, digits=2) => v == null || v === "" || !Number.isFinite(Number(v)) ? "—" : Number(v).toFixed(digits);
 const pct = (v) => v == null ? "—" : `${fmt(v)}%`;
 const signClass = (v) => Number(v) >= 0 ? "positive" : "negative";
 
@@ -36,7 +36,7 @@ function stockTable(rows) {
     <td class="${signClass(s.rs3m_vs_nifty)}">${pct(s.rs3m_vs_nifty)}</td>
     <td class="${signClass(s.rs6m_vs_nifty)}">${pct(s.rs6m_vs_nifty)}</td>
     <td>${fmt(s.rsi14,1)}</td><td>${fmt(s.volume_ratio,2)}x</td>
-    <td>₹${fmt(s.avg_traded_value20_cr,1)} Cr</td><td>${fmt(s.up_down_volume_ratio20,2)}x</td>
+    <td>₹${fmt(s.avg_traded_value20_cr,1)} Cr</td><td>${fmt(s.up_down_volume_ratio20,2)}x <span class="sub">${s.accumulation_positive?"Accumulation":s.accumulation_negative?"Distribution":"Neutral / N.A."}</span></td>
     <td>${s.volume_expansion?"Yes":"No"}</td><td>${pct(s.risk_pct)}</td><td><span class="tag ${s.confirmed_entry?'entry':s.pullback_watch?'watch':''}">${escapeHtml(s.status)}</span></td>
   </tr>`).join("");
   return `<div class="table-wrap"><table><thead><tr><th>Stock</th><th>Price</th><th>SMA 20</th><th>SMA 50</th><th>SMA 200</th><th>RS vs Nifty 3M</th><th>RS vs Nifty 6M</th><th>RSI 14</th><th>Vol ratio</th><th>Avg turnover 20D</th><th>Up/down vol 20D</th><th>Vol expansion</th><th>Stop risk</th><th>Classification</th></tr></thead><tbody>${body}</tbody></table></div>`;
