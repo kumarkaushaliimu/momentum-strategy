@@ -9,5 +9,10 @@
   "max_stop_pct": 7,
   "pullback_sma20_pct": 3,
   "pullback_sma50_pct": 4,
-  "top_rs_percentile": 30
+  "top_rs_percentile": 30,
+  "min_avg_traded_value20_cr": 5,
+  "accumulation_lookback": 20,
+  "accumulation_ratio_positive": 1.15,
+  "accumulation_ratio_negative": 0.85,
+  "volume_expansion_ratio": 1.2
 }
