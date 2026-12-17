@@ -189,10 +189,10 @@ def main():
 
     df["dist_sma20_pct"] = (df.price / df.sma20 - 1) * 100
     df["dist_sma50_pct"] = (df.price / df.sma50 - 1) * 100
-    df["pullback_watch"] = df.trend_ok & df.rs_leader & (
-        df.dist_sma20_pct.abs() <= float(CONFIG["pullback_sma20_pct"]) |
-        df.dist_sma50_pct.abs() <= float(CONFIG["pullback_sma50_pct"])
-    ) & (df.rsi14.between(38, 65)) & (df.volume_ratio < 1.15)
+    near_sma20 = df.dist_sma20_pct.abs() <= float(CONFIG["pullback_sma20_pct"])
+    near_sma50 = df.dist_sma50_pct.abs() <= float(CONFIG["pullback_sma50_pct"])
+    df["pullback_watch"] = df.trend_ok & df.rs_leader & (near_sma20 | near_sma50) & (
+        df.rsi14.between(38, 65)) & (df.volume_ratio < 1.15)
     # Conservative confirmation: last completed candle closes above prior session close.
     # This is a candidate flag, not an instruction to trade.
     df["confirmed_entry"] = df.pullback_watch & (df.price > df.sma20) & (df.price > df.prev_close) & (df.rsi14 > 45)
@@ -206,7 +206,7 @@ def main():
 
     regime = "UNKNOWN"
     try:
-        b = benchmark_frame["Close"].dropna()
+        b = benchmark_close.dropna()
         b50, b200 = b.rolling(50).mean(), b.rolling(200).mean()
         if len(b) >= 200:
             regime = "BULLISH" if b.iloc[-1] > b50.iloc[-1] and b50.iloc[-1] > b200.iloc[-1] else (
