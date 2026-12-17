@@ -1,0 +1,11 @@
+{
+  "generated_at": null,
+  "data_as_of": null,
+  "market_regime": "NOT REFRESHED",
+  "universe_count": 0,
+  "downloaded_count": 0,
+  "failed_count": 0,
+  "warnings": ["Run the Refresh Momentum Data workflow after the market closes to populate this dashboard."],
+  "strategy_note": "Research candidates only. Validate with a point-in-time backtest and costs before trading.",
+  "stocks": []
+}
