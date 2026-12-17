@@ -30,8 +30,14 @@ class IndicatorTests(unittest.TestCase):
         }, index=pd.date_range("2024-01-01", periods=260))
         result = indicators(frame)
         self.assertIsNotNone(result)
-        for key in ("sma20", "sma50", "sma200", "rsi14", "atr14", "return3m", "return6m"):
+        for key in ("sma20", "sma50", "sma200", "rsi14", "atr14", "return3m", "return6m",
+                    "avg_traded_value20_cr", "up_down_volume_ratio20"):
             self.assertIn(key, result)
+        # Average traded value = mean(close × volume) / 1 crore.
+        expected_turnover = np.mean(close.tail(20).values * 1000) / 1e7
+        self.assertAlmostEqual(result["avg_traded_value20_cr"], round(expected_turnover, 3))
+        # A monotonic rising series has no down-volume observations, so the ratio is unavailable.
+        self.assertIsNone(result["up_down_volume_ratio20"])
 
 if __name__ == "__main__":
     unittest.main()
