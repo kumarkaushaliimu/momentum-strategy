@@ -1,0 +1,13 @@
+{
+  "universe_url": "https://www.niftyindices.com/Index_Constituent/ind_nifty500list.csv",
+  "benchmark": "^NSEI",
+  "history_period": "18mo",
+  "batch_size": 40,
+  "minimum_history": 210,
+  "relative_strength_lookback_3m": 63,
+  "relative_strength_lookback_6m": 126,
+  "max_stop_pct": 7.0,
+  "pullback_sma20_pct": 3.0,
+  "pullback_sma50_pct": 4.0,
+  "top_rs_percentile": 30
+}
