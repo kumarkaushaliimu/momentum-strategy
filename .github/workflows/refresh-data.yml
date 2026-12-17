@@ -1,6 +1,13 @@
 name: Refresh Momentum Data
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/refresh_data.py'
+      - 'config.json'
+      - 'requirements.txt'
+      - '.github/workflows/refresh-data.yml'
   workflow_dispatch:
   schedule:
     # 16:30 IST, Monday-Friday (UTC)
