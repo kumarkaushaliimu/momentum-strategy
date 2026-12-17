@@ -1,0 +1,42 @@
+name: Refresh Momentum Data
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 16:30 IST, Monday-Friday (UTC)
+    - cron: "0 11 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-momentum-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Refresh end-of-day data
+        run: python scripts/refresh_data.py
+      - name: Commit updated data
+        run: |
+          if [[ -n "$(git status --porcelain data/)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/momentum.json data/universe.csv
+            git commit -m "Refresh momentum market data"
+            git push
+          else
+            echo "No data changes to commit."
+          fi
