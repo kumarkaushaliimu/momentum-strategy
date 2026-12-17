@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NIFTY 500 swing momentum research dashboard">
+  <title>Momentum Strategy | India Equities</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">INDIAN EQUITY RESEARCH</div><h1>Momentum Strategy</h1><p>Trend · Relative Strength · Pullback</p></div>
+    <div class="header-actions"><span id="regime" class="pill neutral">NOT REFRESHED</span><button id="reload" class="button secondary">Reload data</button></div>
+  </header>
+  <main>
+    <div class="notice"><strong>Research tool, not a buy recommendation.</strong> Signals are rule-based candidates. Confirm price action, liquidity, event risk and your own risk limits before any trade.</div>
+    <section class="meta-grid">
+      <article class="metric"><span>Data as of</span><strong id="asof">—</strong></article>
+      <article class="metric"><span>Stocks downloaded</span><strong id="downloaded">—</strong></article>
+      <article class="metric"><span>Momentum leaders</span><strong id="leaders-count">—</strong></article>
+      <article class="metric"><span>Confirmed candidates</span><strong id="entries-count">—</strong></article>
+    </section>
+    <nav class="tabs" aria-label="Dashboard views">
+      <button class="tab active" data-view="overview">Overview</button>
+      <button class="tab" data-view="leaders">Momentum leaders</button>
+      <button class="tab" data-view="pullbacks">Pullback watch</button>
+      <button class="tab" data-view="entries">Confirmed candidates</button>
+      <button class="tab" data-view="trades">Trade journal</button>
+    </nav>
+    <section id="warnings" class="warnings" hidden></section>
+    <section id="view-title" class="section-heading"><div><h2>Market overview</h2><p>Highest relative-strength stocks with trend and pullback context.</p></div></section>
+    <section id="content"></section>
+    <footer>Data source: Yahoo Finance / NIFTY Indices constituent file. Daily data may be delayed or unavailable. Not an execution system.</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
