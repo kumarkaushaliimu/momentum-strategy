@@ -50,6 +50,12 @@ def indicators(frame: pd.DataFrame) -> dict | None:
     tr = pd.concat([(high-low), (high-prev_close).abs(), (low-prev_close).abs()], axis=1).max(axis=1)
     atr = tr.rolling(14).mean()
     avg_vol20 = volume.rolling(20).mean()
+    avg_traded_value20_cr = (close * volume).rolling(20).mean() / 1e7
+    daily_change = close.diff()
+    lookback = int(CONFIG["accumulation_lookback"])
+    up_vol = volume.where(daily_change > 0).tail(lookback).mean()
+    down_vol = volume.where(daily_change < 0).tail(lookback).mean()
+    up_down_volume_ratio = (up_vol / down_vol) if pd.notna(up_vol) and pd.notna(down_vol) and down_vol > 0 else None
     last = close.iloc[-1]
     rs3 = (last / close.iloc[-1- int(CONFIG["relative_strength_lookback_3m"])] - 1) * 100
     rs6 = (last / close.iloc[-1- int(CONFIG["relative_strength_lookback_6m"])] - 1) * 100
@@ -64,6 +70,8 @@ def indicators(frame: pd.DataFrame) -> dict | None:
         "atr14": safe_float(atr.iloc[-1]),
         "volume": safe_float(volume.iloc[-1]),
         "avg_volume20": safe_float(avg_vol20.iloc[-1]),
+        "avg_traded_value20_cr": safe_float(avg_traded_value20_cr.iloc[-1]),
+        "up_down_volume_ratio20": safe_float(up_down_volume_ratio),
         "volume_ratio": safe_float(volume.iloc[-1] / avg_vol20.iloc[-1]) if avg_vol20.iloc[-1] else None,
         "return3m": safe_float(rs3),
         "return6m": safe_float(rs6),
@@ -193,9 +201,11 @@ def main():
     df = pd.DataFrame(rows)
     df["trend_ok"] = (df.price > df.sma50) & (df.price > df.sma200) & (df.sma50 > df.sma200) & (df.sma50 > df.sma50_prev20)
     df["rs_score"] = 0.5 * df.rs3m_vs_nifty.fillna(-999) + 0.5 * df.rs6m_vs_nifty.fillna(-999)
-    eligible = df[df.trend_ok & (df.rs3m_vs_nifty > 0) & (df.rs6m_vs_nifty > 0)].copy()
+    # Stage 1 liquidity gate: 20-session average traded value, not share volume alone.
+    df["liquid_ok"] = df.avg_traded_value20_cr >= float(CONFIG["min_avg_traded_value20_cr"])
+    eligible = df[df.trend_ok & df.liquid_ok & (df.rs3m_vs_nifty > 0) & (df.rs6m_vs_nifty > 0)].copy()
     cutoff = eligible.rs_score.quantile(1 - float(CONFIG["top_rs_percentile"]) / 100) if len(eligible) else float("inf")
-    df["rs_leader"] = df.rs_score >= cutoff
+    df["rs_leader"] = (df.rs_score >= cutoff) & df.liquid_ok
 
     df["dist_sma20_pct"] = (df.price / df.sma20 - 1) * 100
     df["dist_sma50_pct"] = (df.price / df.sma50 - 1) * 100
@@ -210,6 +220,10 @@ def main():
     df["risk_pct"] = (df.price - df.stop) / df.price * 100
     df["risk_ok"] = (df.risk_pct > 0) & (df.risk_pct <= float(CONFIG["max_stop_pct"]))
     df["confirmed_entry"] = df.confirmed_entry & df.risk_ok
+    # Informational breakout participation flag; deliberately not a hard entry gate.
+    df["volume_expansion"] = df.volume_ratio >= float(CONFIG["volume_expansion_ratio"])
+    df["accumulation_positive"] = df.up_down_volume_ratio20 >= float(CONFIG["accumulation_ratio_positive"])
+    df["accumulation_negative"] = df.up_down_volume_ratio20 <= float(CONFIG["accumulation_ratio_negative"])
     df["status"] = np.select([df.confirmed_entry, df.pullback_watch, df.trend_ok],
                              ["CONFIRMED CANDIDATE", "PULLBACK WATCH", "TRENDING"], default="NOT QUALIFIED")
     df = df.sort_values(["confirmed_entry", "rs_score"], ascending=[False, False])
@@ -231,9 +245,14 @@ def main():
             rec[key] = str(row[key])
         for key in ["price", "sma20", "sma50", "sma200", "rsi14", "atr14", "volume_ratio",
                     "return3m", "return6m", "rs3m_vs_nifty", "rs6m_vs_nifty", "rs_score",
-                    "dist_sma20_pct", "dist_sma50_pct", "swing_low20", "stop", "risk_pct"]:
+                    "dist_sma20_pct", "dist_sma50_pct", "swing_low20", "stop", "risk_pct",
+                    "avg_traded_value20_cr", "up_down_volume_ratio20"]:
             rec[key] = safe_float(row[key])
         rec["trend_ok"] = bool(row.trend_ok)
+        rec["liquid_ok"] = bool(row.liquid_ok)
+        rec["volume_expansion"] = bool(row.volume_expansion)
+        rec["accumulation_positive"] = bool(row.accumulation_positive)
+        rec["accumulation_negative"] = bool(row.accumulation_negative)
         rec["rs_leader"] = bool(row.rs_leader)
         rec["pullback_watch"] = bool(row.pullback_watch)
         rec["confirmed_entry"] = bool(row.confirmed_entry)
@@ -248,6 +267,17 @@ def main():
         "failed_count": len(set(failures)),
         "warnings": warnings + ([f"Could not retrieve usable data for {len(set(failures))} symbols."] if failures else []),
         "strategy_note": "Research candidates only. Validate with a point-in-time backtest and costs before trading.",
+        "rules": {
+            "min_avg_traded_value20_cr": float(CONFIG["min_avg_traded_value20_cr"]),
+            "accumulation_lookback": int(CONFIG["accumulation_lookback"]),
+            "accumulation_ratio_positive": float(CONFIG["accumulation_ratio_positive"]),
+            "accumulation_ratio_negative": float(CONFIG["accumulation_ratio_negative"]),
+            "volume_expansion_ratio": float(CONFIG["volume_expansion_ratio"]),
+            "top_rs_percentile": float(CONFIG["top_rs_percentile"]),
+            "pullback_sma20_pct": float(CONFIG["pullback_sma20_pct"]),
+            "pullback_sma50_pct": float(CONFIG["pullback_sma50_pct"]),
+            "max_stop_pct": float(CONFIG["max_stop_pct"])
+        },
         "stocks": records
     }
     OUT.parent.mkdir(exist_ok=True)
